@@ -4,8 +4,9 @@ run-name: >-
   ${{
     github.event_name == 'workflow_dispatch' &&
     format(
-      '[{0}] Rancher-`{1}` - `{2}` destroy={3} dev={4}',
+      '[{0}]{1} Rancher-`{2}` - `{3}` destroy={4} dev={5}',
       github.run_number,
+      inputs.mark && format(' [{0}]', inputs.mark) || '',
       inputs.rancher_version,
       inputs.grep_test_by_tag,
       inputs.destroy_runner,
@@ -38,6 +39,9 @@ on:
         required: true
         type: string
         default: '@install @short'
+      mark:
+        description: Optional label grouping runs of one release validation (e.g. release=2.15.1), shown in the run title
+        type: string
       target_build_type:
         description: Build type for turtles_dev_chart (prime|community)
         default: 'prime'

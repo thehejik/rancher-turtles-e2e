@@ -1,0 +1,54 @@
+# Fires one UI-E2E run per test tag set, all marked with the same label in the run title.
+# Use release-validation-summary.yaml with the same mark to collect the results.
+name: Release validation - trigger
+run-name: "Release validation trigger [${{ inputs.mark }}]"
+
+on:
+  workflow_dispatch:
+    inputs:
+      mark:
+        description: Label shared by all runs (e.g. release=2.15.1)
+        required: true
+        type: string
+      tags:
+        description: Test tag sets separated by ';' (e.g. "@install @short;@install @full;@install @vsphere")
+        required: true
+        type: string
+        default: '@install @short;@install @full'
+      rancher_version:
+        description: Rancher Manager version, format - channel/<version|head_version>[/head_version]
+        required: true
+        type: string
+      turtles_dev_chart:
+        description: Install rancher turtles dev chart
+        default: false
+        type: boolean
+
+permissions:
+  actions: write
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MARK: ${{ inputs.mark }}
+      TAGS: ${{ inputs.tags }}
+      RANCHER_VERSION: ${{ inputs.rancher_version }}
+      DEV_CHART: ${{ inputs.turtles_dev_chart }}
+    steps:
+      - name: Dispatch UI-E2E runs
+        run: |
+          echo "### Dispatched runs for \`${MARK}\`" >> "$GITHUB_STEP_SUMMARY"
+          IFS=';' read -ra TAG_SETS <<< "$TAGS"
+          for tags in "${TAG_SETS[@]}"; do
+            tags=$(echo "$tags" | xargs)
+            [ -z "$tags" ] && continue
+            gh workflow run ui-e2e.yaml \
+              --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+              -f mark="$MARK" \
+              -f grep_test_by_tag="$tags" \
+              -f rancher_version="$RANCHER_VERSION" \
+              -f turtles_dev_chart="$DEV_CHART"
+            echo "- \`${tags}\`" >> "$GITHUB_STEP_SUMMARY"
+          done

@@ -1,0 +1,48 @@
+# Summarizes UI-E2E runs carrying the given mark in the title (latest run per tag set).
+# Re-run it after re-running or re-triggering failed runs.
+name: Release validation - summary
+run-name: "Release validation summary [${{ inputs.mark }}]"
+
+on:
+  workflow_dispatch:
+    inputs:
+      mark:
+        description: Label used when triggering the runs (e.g. release=2.15.1)
+        required: true
+        type: string
+
+permissions:
+  actions: read
+
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MARK: ${{ inputs.mark }}
+    steps:
+      - name: Collect runs
+        run: |
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow ui-e2e.yaml --limit 300 \
+            --json displayTitle,url,status,conclusion,createdAt > runs.json
+
+          # Keep runs with "[<mark>]" in the title, newest run per tag set
+          jq -r --arg mark "[$MARK]" '
+            map(select(.displayTitle | contains($mark))
+              | . + {tags: (.displayTitle | capture(" - `(?<t>[^`]+)`").t)})
+            | group_by(.tags) | map(sort_by(.createdAt) | last)
+            | .[]
+            | (if .status != "completed" then "⏳ " + .status
+               elif .conclusion == "success" then "✅ success"
+               else "❌ " + .conclusion end) as $r
+            | "| `\(.tags)` | \($r) | [run](\(.url)) |"' runs.json > rows.md
+
+          {
+            echo "### Release validation \`${MARK}\`"
+            echo "| Tags | Result | Run |"
+            echo "|---|---|---|"
+            cat rows.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ ! -s rows.md ]; then echo "No runs found for ${MARK}"; exit 1; fi
+          if grep -vq "✅" rows.md; then exit 1; fi
