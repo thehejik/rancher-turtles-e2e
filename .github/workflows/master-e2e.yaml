@@ -352,7 +352,7 @@ jobs:
       TURTLES_CHART_DEV_VERSION: 108.0.0+up99.99.99
       CONTROLLER_IMG: localhost:5000/rancher/turtles
       BROWSER: chrome
-      CYPRESS_DOCKER: 'cypress/included:16.3.0@sha256:3efa8d156a094a6c13ddf3fba616e97f7492706685064b75a39823e1147eca97'
+      CYPRESS_DOCKER: 'cypress/included:16.5.1@sha256:82e8c3672e3c775d3da6510e6d221080d5a0ce6d8eb9a8b734498a921f6e6482'
       RANCHER_TURTLES_E2E_BRANCH: ${{ github.ref_name }}
       IS_RANCHER_UPGRADED: false
       # Inputs
@@ -428,9 +428,9 @@ jobs:
           password: ${{ secrets.docker_auth_password }}
       - name: Install helm
         run: |
-          HELM_VERSION="3.22.1"
-          HELM_SHA256_AMD64="896cf63684a42a723d61c980369d6e588330927deb13676ca0d85006dd6da0ea"
-          HELM_SHA256_ARM64="4c29e286b279d170fa048ddfc3e4e83dcd069ca9c52102766ba672d7149e694d"
+          HELM_VERSION="3.22.2"
+          HELM_SHA256_AMD64="ceb5ab7ba9f8e973a79c23fe68b5932dbf4f943cb2de0679aaf54e68794a9ffd"
+          HELM_SHA256_ARM64="1206981b10ab2ec836a94c9b9041712baf465d58bf89841d57366d4e04c80e7d"
           ARCH=$(uname -m)
           if [[ "$ARCH" == "x86_64" ]]; then
             HELM_SHA256="$HELM_SHA256_AMD64"
